@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 import {
@@ -16,78 +16,135 @@ import {
   BellRing,
 } from 'lucide-vue-next'
 
-import { logout } from '../../mock/auth'
+import { logout, getCurrentUser } from '../../mock/auth'
+import { useProfileStore } from '../../stores/Profile'
 
 const router = useRouter()
+const profileStore = useProfileStore()
 
 const isUserMenuOpen = ref(false)
 const isNotificationOpen = ref(false)
 const isDarkMode = ref(false)
 
-// User menu
+// اطلاعات کاربر فعال
+const displayName = computed(() => {
+  const profile = profileStore.currentProfile
+
+  if (!profile) return 'کاربر'
+
+  return (
+    [profile.firstName, profile.lastName]
+      .filter(Boolean)
+      .join(' ') || profile.username
+  )
+})
+
+const userRole = computed(() => {
+  return profileStore.currentProfile?.role ?? ''
+})
+
+const avatar = computed(() => {
+  return profileStore.currentProfile?.avatar ?? null
+})
+
+// باز و بسته کردن منوی کاربری
 function toggleUserMenu() {
   isNotificationOpen.value = false
   isUserMenuOpen.value = !isUserMenuOpen.value
 }
 
-// Notification menu
+// باز و بسته کردن اعلان‌ها
 function toggleNotifications() {
   isUserMenuOpen.value = false
   isNotificationOpen.value = !isNotificationOpen.value
 }
 
-// Close menus
+// بستن منوها
 function closeMenus() {
   isUserMenuOpen.value = false
   isNotificationOpen.value = false
 }
 
+// تشخیص کلیک خارج از منوها
 function handleClickOutside(event: MouseEvent) {
-  const target = event.target as HTMLElement
+  const target = event.target
 
-  if (!target.closest('.header-popover-container')) {
+  if (
+    target instanceof Element &&
+    !target.closest('.header-popover-container')
+  ) {
     closeMenus()
   }
 }
 
-// Navigate to profile
+// رفتن به صفحه پروفایل
 function goToProfile() {
   closeMenus()
   router.push({ name: 'profile' })
 }
 
-// Logout
+// خروج از حساب کاربری
 function handleLogout() {
   closeMenus()
+
   logout()
+  profileStore.clearCurrentUser()
+
   router.push({ name: 'login' })
 }
 
-// Theme
+// اعمال تم تاریک یا روشن
 function applyTheme(isDark: boolean) {
   isDarkMode.value = isDark
 
   document.documentElement.classList.toggle('dark', isDark)
 
-  sessionStorage.setItem(
-    'mahya-theme',
-    isDark ? 'dark' : 'light',
-  )
+  // خطای احتمالی دسترسی به localStorage نباید مانع تغییر تم شود
+  try {
+    localStorage.setItem(
+      'mahya-theme',
+      isDark ? 'dark' : 'light',
+    )
+  } catch (error) {
+    console.error('خطا در ذخیره تنظیمات تم:', error)
+  }
 }
 
+// دریافت تم ذخیره‌شده
+function getSavedTheme(): boolean {
+  try {
+    return localStorage.getItem('mahya-theme') === 'dark'
+  } catch (error) {
+    console.error('خطا در دریافت تنظیمات تم:', error)
+    return false
+  }
+}
+
+// تغییر تم
 function toggleTheme() {
   applyTheme(!isDarkMode.value)
 }
 
-onMounted(() => {
-  const savedTheme = sessionStorage.getItem('mahya-theme')
+// مقداردهی اولیه هدر
+onMounted(async () => {
+  // بارگذاری اطلاعات پروفایل
+  await profileStore.loadProfiles()
 
-  // حالت پیش‌فرض سایت روشن است
-  applyTheme(savedTheme === 'dark')
+  // دریافت حساب فعال
+  const currentUser = getCurrentUser()
 
+  if (currentUser) {
+    profileStore.setCurrentUser(currentUser.id)
+  }
+
+  // اعمال تم ذخیره‌شده
+  applyTheme(getSavedTheme())
+
+  // ثبت رویداد کلیک خارج از منوها
   document.addEventListener('click', handleClickOutside)
 })
 
+// پاک‌سازی رویداد هنگام خروج کامپوننت
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
 })
@@ -98,7 +155,7 @@ onUnmounted(() => {
     dir="rtl"
     class="relative z-30 flex h-[76px] w-full items-center justify-between bg-[#123D3A] px-5 text-white shadow-[0_3px_14px_rgba(0,0,0,0.12)] sm:px-8 lg:px-10"
   >
-    <!-- Right side: Menu and brand -->
+    <!-- سمت راست: منو و برند -->
     <div class="flex items-center gap-4 sm:gap-6">
       <button
         type="button"
@@ -120,10 +177,10 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Left side: User actions -->
+    <!-- سمت چپ: عملیات کاربر -->
     <div class="flex items-center gap-2 sm:gap-4">
 
-      <!-- Notifications -->
+      <!-- اعلان‌ها -->
       <div class="header-popover-container relative">
         <button
           type="button"
@@ -152,7 +209,10 @@ onUnmounted(() => {
                 اعلان‌ها
               </span>
 
-              <BellRing :size="19" class="text-[#168b7b]" />
+              <BellRing
+                :size="19"
+                class="text-[#168b7b]"
+              />
             </div>
 
             <div class="flex flex-col items-center px-5 py-9 text-center">
@@ -172,19 +232,31 @@ onUnmounted(() => {
         </Transition>
       </div>
 
-      <!-- User menu -->
+      <!-- منوی کاربری -->
       <div class="header-popover-container relative">
         <button
           type="button"
           @click="toggleUserMenu"
           :aria-expanded="isUserMenuOpen"
           aria-haspopup="menu"
+          aria-label="منوی کاربری"
           class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         >
-          <UserRound :size="21" :stroke-width="1.8" />
+          <img
+            v-if="avatar"
+            :src="avatar"
+            :alt="displayName"
+            class="h-8 w-8 rounded-full border border-white/30 object-cover"
+          />
+
+          <UserRound
+            v-else
+            :size="21"
+            :stroke-width="1.8"
+          />
 
           <span class="hidden text-sm font-semibold sm:inline">
-            نیما
+            {{ displayName }}
           </span>
 
           <ChevronDown
@@ -209,11 +281,11 @@ onUnmounted(() => {
           >
             <div class="border-b border-gray-100 px-4 py-3 dark:border-white/10">
               <p class="text-sm font-bold">
-                نیما
+                {{ displayName }}
               </p>
 
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                مدیر سیستم
+                {{ userRole }}
               </p>
             </div>
 
@@ -240,7 +312,7 @@ onUnmounted(() => {
         </Transition>
       </div>
 
-      <!-- Theme toggle -->
+      <!-- تغییر تم -->
       <button
         type="button"
         @click="toggleTheme"
@@ -248,14 +320,12 @@ onUnmounted(() => {
         :title="isDarkMode ? 'حالت روشن' : 'حالت تاریک'"
         class="flex h-10 w-10 items-center justify-center rounded-xl text-white transition-all duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
       >
-        <!-- در حالت روشن خورشید نمایش داده می‌شود -->
         <Sun
           v-if="!isDarkMode"
           :size="21"
           :stroke-width="1.8"
         />
 
-        <!-- در حالت تاریک ماه نمایش داده می‌شود -->
         <Moon
           v-else
           :size="21"

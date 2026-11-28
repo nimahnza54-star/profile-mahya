@@ -1,3 +1,4 @@
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 import LoginView from '../views/LoginView.vue'
@@ -14,19 +15,33 @@ const router = createRouter({
       path: '/',
       name: 'login',
       component: LoginView,
-      meta: { requiresAuth: false },
+      meta: {
+        requiresAuth: false,
+      },
     },
     {
       path: '/dashboard',
       name: 'dashboard',
       component: DashboardView,
-      meta: { requiresAuth: true },
+      meta: {
+        requiresAuth: true,
+      },
     },
     {
       path: '/profile',
       name: 'profile',
       component: ProfileView,
-      meta: { requiresAuth: true },
+      meta: {
+        requiresAuth: true,
+      },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      redirect: () =>
+        getCurrentUser()
+          ? { name: 'dashboard' }
+          : { name: 'login' },
     },
   ],
 })

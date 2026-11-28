@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-
+import { useProfileStore } from '../stores/Profile'
 import {
   Layers3,
   UserRound,
@@ -14,7 +14,7 @@ import {
 import { login } from '../mock/auth'
 
 const router = useRouter()
-
+const profileStore = useProfileStore()
 // Form state
 const username = ref('')
 const password = ref('')
@@ -74,7 +74,7 @@ function handleMotionChange(event: MediaQueryListEvent) {
 }
 
 // Login
-function handleLogin() {
+async function handleLogin() {
   if (isLoading.value) return
 
   errorMessage.value = ''
@@ -86,20 +86,23 @@ function handleLogin() {
 
   isLoading.value = true
 
-  const result = login(
-    username.value.trim(),
-    password.value,
-  )
+  try {
+    const result = login(
+      username.value.trim(),
+      password.value,
+    )
 
-  if (result.success) {
-    router.push({ name: 'dashboard' })
-  } else {
-    errorMessage.value = result.message
+    if (result.success && result.user) {
+      profileStore.setCurrentUser(result.user.id)
+
+      await router.push({ name: 'dashboard' })
+    } else {
+      errorMessage.value = result.message
+    }
+  } finally {
+    isLoading.value = false
   }
-
-  isLoading.value = false
 }
-
 // Event listeners
 let motionQuery: MediaQueryList | null = null
 
@@ -227,7 +230,7 @@ onUnmounted(() => {
           خوش آمدید
         </h1>
 
-        <p class="text-md leading-7 text-[#718078] font-bold">
+        <p class="text-base leading-7 text-[#718078] font-bold">
           برای ورود، اطلاعات حساب خود را وارد کنید.
         </p>
       </div>

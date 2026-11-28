@@ -20,21 +20,45 @@ interface LoginResult {
 const mockAccounts: MockAccount[] = [
   {
     id: 1,
-    username: 'admin',
-    password: 'mahya123',
+    username: 'Nima',
+    password: 'Nima123',
     fullName: 'نیما',
     role: 'مدیر سیستم',
   },
   {
     id: 2,
-    username: 'user01',
-    password: 'user123',
+    username: 'Ali',
+    password: 'Ali123',
     fullName: 'علی رضایی',
     role: 'کاربر عادی',
   },
 ]
 
 const STORAGE_KEY = 'mahya_user'
+
+// ذخیره اطلاعات کاربر در Session Storage
+function saveSession(user: MockUser): boolean {
+  try {
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(user),
+    )
+
+    return true
+  } catch (error) {
+    console.error('خطا در ذخیره نشست کاربر:', error)
+    return false
+  }
+}
+
+// حذف اطلاعات نشست
+function clearSession(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY)
+  } catch (error) {
+    console.error('خطا در حذف نشست کاربر:', error)
+  }
+}
 
 // ورود به حساب کاربری
 export function login(
@@ -62,10 +86,14 @@ export function login(
     role: account.role,
   }
 
-  sessionStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(userData),
-  )
+  const isSaved = saveSession(userData)
+
+  if (!isSaved) {
+    return {
+      success: false,
+      message: 'ذخیره وضعیت ورود با مشکل مواجه شد.',
+    }
+  }
 
   return {
     success: true,
@@ -76,31 +104,50 @@ export function login(
 
 // دریافت کاربر واردشده
 export function getCurrentUser(): MockUser | null {
-  const userData = sessionStorage.getItem(STORAGE_KEY)
-
-  if (!userData) return null
-
   try {
-    const user = JSON.parse(userData) as MockUser
+    const userData = sessionStorage.getItem(STORAGE_KEY)
 
-    // اعتبارسنجی شناسه حساب در فهرست حساب‌های آزمایشی
-    const accountExists = mockAccounts.some(
-      (account) => account.id === user.id,
-    )
+    if (!userData) return null
 
-    if (!accountExists) {
-      sessionStorage.removeItem(STORAGE_KEY)
+    const parsedUser: unknown = JSON.parse(userData)
+
+    // بررسی ساختار اطلاعات دریافتی
+    if (
+      typeof parsedUser !== 'object' ||
+      parsedUser === null ||
+      !('id' in parsedUser) ||
+      typeof parsedUser.id !== 'number'
+    ) {
+      clearSession()
       return null
     }
 
-    return user
-  } catch {
-    sessionStorage.removeItem(STORAGE_KEY)
+    // پیدا کردن حساب معتبر بر اساس شناسه
+    const account = mockAccounts.find(
+      (item) => item.id === parsedUser.id,
+    )
+
+    if (!account) {
+      clearSession()
+      return null
+    }
+
+    // برگرداندن اطلاعات اصلی حساب، نه اطلاعات دست‌کاری‌شده Session
+    return {
+      id: account.id,
+      username: account.username,
+      fullName: account.fullName,
+      role: account.role,
+    }
+  } catch (error) {
+    console.error('خطا در دریافت اطلاعات کاربر:', error)
+
+    clearSession()
     return null
   }
 }
 
 // خروج از حساب کاربری
 export function logout(): void {
-  sessionStorage.removeItem(STORAGE_KEY)
+  clearSession()
 }

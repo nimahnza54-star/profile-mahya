@@ -18,7 +18,7 @@ import AppHeader from '../components/layout/AppHeader.vue'
       </h1>
 
       <p
-        class="mt-3 text-md leading-7 text-[#718078] transition-colors duration-300 dark:text-[#A4B7AF]"
+        class="mt-3 text-base leading-7 text-[#718078] transition-colors duration-300 dark:text-[#A4B7AF]"
       >
         محتوای اصلی داشبورد در این قسمت قرار می‌گیرد.
       </p>
