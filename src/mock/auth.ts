@@ -1,9 +1,13 @@
 
-interface MockUser {
+export interface MockUser {
   id: number
   username: string
   fullName: string
   role: string
+}
+
+interface MockAccount extends MockUser {
+  password: string
 }
 
 interface LoginResult {
@@ -12,41 +16,52 @@ interface LoginResult {
   user?: MockUser
 }
 
-// اطلاعات کاربر آزمایشی
-const mockUser = {
-  id: 1,
-  username: 'admin',
-  password: 'mahya123',
-  fullName: 'مدیر سیستم',
-  role: 'admin',
-}
+// اطلاعات اولیه حساب‌های آزمایشی
+const mockAccounts: MockAccount[] = [
+  {
+    id: 1,
+    username: 'admin',
+    password: 'mahya123',
+    fullName: 'نیما',
+    role: 'مدیر سیستم',
+  },
+  {
+    id: 2,
+    username: 'user01',
+    password: 'user123',
+    fullName: 'علی رضایی',
+    role: 'کاربر عادی',
+  },
+]
 
 const STORAGE_KEY = 'mahya_user'
 
-// بررسی اطلاعات ورود
+// ورود به حساب کاربری
 export function login(
   username: string,
   password: string,
 ): LoginResult {
-  if (
-    username !== mockUser.username ||
-    password !== mockUser.password
-  ) {
+  const account = mockAccounts.find(
+    (item) =>
+      item.username === username &&
+      item.password === password,
+  )
+
+  if (!account) {
     return {
       success: false,
       message: 'نام کاربری یا رمز عبور اشتباه است.',
     }
   }
 
-  // اطلاعاتی که قرار است ذخیره شوند
+  // فقط اطلاعات هویتی ذخیره می‌شوند؛ نه رمز عبور
   const userData: MockUser = {
-    id: mockUser.id,
-    username: mockUser.username,
-    fullName: mockUser.fullName,
-    role: mockUser.role,
+    id: account.id,
+    username: account.username,
+    fullName: account.fullName,
+    role: account.role,
   }
 
-  // ذخیره اطلاعات کاربر در نشست مرورگر
   sessionStorage.setItem(
     STORAGE_KEY,
     JSON.stringify(userData),
@@ -59,14 +74,26 @@ export function login(
   }
 }
 
-// دریافت اطلاعات کاربر واردشده
+// دریافت کاربر واردشده
 export function getCurrentUser(): MockUser | null {
   const userData = sessionStorage.getItem(STORAGE_KEY)
 
   if (!userData) return null
 
   try {
-    return JSON.parse(userData) as MockUser
+    const user = JSON.parse(userData) as MockUser
+
+    // اعتبارسنجی شناسه حساب در فهرست حساب‌های آزمایشی
+    const accountExists = mockAccounts.some(
+      (account) => account.id === user.id,
+    )
+
+    if (!accountExists) {
+      sessionStorage.removeItem(STORAGE_KEY)
+      return null
+    }
+
+    return user
   } catch {
     sessionStorage.removeItem(STORAGE_KEY)
     return null
