@@ -27,7 +27,6 @@ const STORAGE_KEY = 'mahya_user'
 export function login(
   username: string,
   password: string,
-  rememberMe: boolean,
 ): LoginResult {
   if (
     username !== mockUser.username ||
@@ -47,16 +46,11 @@ export function login(
     role: mockUser.role,
   }
 
-  const sessionData = JSON.stringify(userData)
-
-  // انتخاب محل ذخیره بر اساس گزینه مرا به خاطر بسپار
-  if (rememberMe) {
-    localStorage.setItem(STORAGE_KEY, sessionData)
-    sessionStorage.removeItem(STORAGE_KEY)
-  } else {
-    sessionStorage.setItem(STORAGE_KEY, sessionData)
-    localStorage.removeItem(STORAGE_KEY)
-  }
+  // ذخیره اطلاعات کاربر در نشست مرورگر
+  sessionStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(userData),
+  )
 
   return {
     success: true,
@@ -67,21 +61,19 @@ export function login(
 
 // دریافت اطلاعات کاربر واردشده
 export function getCurrentUser(): MockUser | null {
-  const userData =
-    localStorage.getItem(STORAGE_KEY) ||
-    sessionStorage.getItem(STORAGE_KEY)
+  const userData = sessionStorage.getItem(STORAGE_KEY)
 
   if (!userData) return null
 
   try {
     return JSON.parse(userData) as MockUser
   } catch {
+    sessionStorage.removeItem(STORAGE_KEY)
     return null
   }
 }
 
 // خروج از حساب کاربری
 export function logout(): void {
-  localStorage.removeItem(STORAGE_KEY)
   sessionStorage.removeItem(STORAGE_KEY)
 }

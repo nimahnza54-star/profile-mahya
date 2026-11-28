@@ -18,7 +18,6 @@ const router = useRouter()
 // Form state
 const username = ref('')
 const password = ref('')
-const rememberMe = ref(false)
 
 // رمز عبور در ابتدا مخفی است
 const showPassword = ref(false)
@@ -74,7 +73,6 @@ function handleMotionChange(event: MediaQueryListEvent) {
   }
 }
 
-
 // Login
 function handleLogin() {
   if (isLoading.value) return
@@ -91,7 +89,6 @@ function handleLogin() {
   const result = login(
     username.value.trim(),
     password.value,
-    rememberMe.value,
   )
 
   if (result.success) {
@@ -206,10 +203,10 @@ onUnmounted(() => {
     <!-- Login card -->
     <section
       aria-labelledby="login-heading"
-      class="relative z-10 w-full max-w-[420px] rounded-[28px] border border-white/70 bg-[#F8F9F4] px-6 py-8 shadow-[0_30px_100px_rgba(0,0,0,0.30)] sm:px-10 sm:py-11"
+      class="relative z-10 w-full max-w-[480px] rounded-[28px] border border-white/70 bg-[#F8F9F4] px-6 py-9 shadow-[0_30px_100px_rgba(0,0,0,0.30)] sm:px-12 sm:py-12"
     >
       <!-- Company logo -->
-      <div class="mb-8 flex items-center justify-center gap-2.5">
+      <div class="mb-9 flex items-center justify-center gap-2.5">
         <div
           class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0d3b37] text-white shadow-md shadow-[#0d3b37]/20"
         >
@@ -222,7 +219,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Heading -->
-      <div class="mb-8 text-center">
+      <div class="mb-9 text-center">
         <h1
           id="login-heading"
           class="mb-3 text-[27px] font-extrabold text-[#0d2532] sm:text-3xl"
@@ -230,13 +227,13 @@ onUnmounted(() => {
           خوش آمدید
         </h1>
 
-        <p class="text-sm leading-7 text-[#718078] ">
+        <p class="text-md leading-7 text-[#718078] font-bold">
           برای ورود، اطلاعات حساب خود را وارد کنید.
         </p>
       </div>
 
       <!-- Login form -->
-      <form class="space-y-5" @submit.prevent="handleLogin">
+      <form class="space-y-6" @submit.prevent="handleLogin">
         <!-- Username -->
         <div class="space-y-2">
           <label
@@ -261,7 +258,7 @@ onUnmounted(() => {
               autocomplete="username"
               placeholder="نام کاربری خود را وارد کنید"
               required
-              class="h-[54px] w-full rounded-xl border border-[#e1e8e2] bg-white pr-12 pl-4 text-right text-sm text-[#183a35] outline-none transition-all placeholder:text-[#a3ada6] hover:border-[#bdcec4] focus:border-[#168b7b] focus:ring-4 focus:ring-[#168b7b]/10"
+              class="h-14 w-full rounded-xl border border-[#e1e8e2] bg-white pr-12 pl-4 text-right text-sm text-[#183a35] outline-none transition-all placeholder:text-[#a3ada6] hover:border-[#8BBEB2] focus:border-[#168b7b] focus:ring-4 focus:ring-[#168b7b]/10"
             />
           </div>
         </div>
@@ -283,25 +280,26 @@ onUnmounted(() => {
             />
 
             <input
-  id="password"
-  v-model="password"
-  :type="showPassword ? 'text' : 'password'"
-  name="password"
-  autocomplete="current-password"
-  placeholder="رمز عبور خود را وارد کنید"
-  required
-  class="h-[54px] w-full rounded-xl border border-[#e1e8e2] bg-white pr-12 pl-12 text-right text-sm text-[#183a35] outline-none transition-all placeholder:text-[#a3ada6] hover:border-[#1084a1] focus:border-[#168b7b] focus:ring-4 focus:ring-[#168b7b]/10"
-/>
+              id="password"
+              v-model="password"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="current-password"
+              placeholder="رمز عبور خود را وارد کنید"
+              required
+              class="h-14 w-full rounded-xl border border-[#e1e8e2] bg-white pr-12 pl-12 text-right text-sm text-[#183a35] outline-none transition-all placeholder:text-[#a3ada6] hover:border-[#8BBEB2] focus:border-[#168b7b] focus:ring-4 focus:ring-[#168b7b]/10"
+            />
 
             <!-- Password visibility button -->
-      <button
-  type="button"
-  @click="showPassword = !showPassword"
-  class="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#8b9a92]"
->
-  <EyeOff v-if="!showPassword" :size="20" />
-  <Eye v-else :size="20" />
-</button>
+            <button
+              type="button"
+              @click="showPassword = !showPassword"
+              :aria-label="showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'"
+              class="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#8b9a92] transition-colors hover:text-[#0d8c7c]"
+            >
+              <EyeOff v-if="!showPassword" :size="20" />
+              <Eye v-else :size="20" />
+            </button>
           </div>
         </div>
 
@@ -314,23 +312,8 @@ onUnmounted(() => {
           {{ errorMessage }}
         </div>
 
-        <!-- Remember me and forgot password -->
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 pt-1">
-          <label
-            for="rememberMe"
-            class="flex cursor-pointer items-center gap-2 text-sm text-[#65756c]"
-          >
-            <input
-              id="rememberMe"
-              v-model="rememberMe"
-              type="checkbox"
-              name="rememberMe"
-              class="h-4 w-4 cursor-pointer rounded border-[#cbd5cc] accent-[#0d6f62]"
-            />
-
-            <span>مرا به خاطر بسپار</span>
-          </label>
-
+        <!-- Forgot password -->
+        <div class="flex justify-start pt-1">
           <a
             href="#"
             @click.prevent
@@ -344,7 +327,7 @@ onUnmounted(() => {
         <button
           type="submit"
           :disabled="isLoading"
-          class="mt-3 flex h-[54px] w-full items-center justify-center rounded-xl bg-gradient-to-l from-[#00a896] via-[#176d60] to-[#0d3b37] px-5 text-sm font-bold text-white shadow-lg shadow-[#0d6f62]/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#168b7b]/30 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+          class="mt-3 flex h-14 w-full items-center justify-center rounded-xl bg-gradient-to-l from-[#00a896] via-[#176d60] to-[#0d3b37] px-5 text-sm font-bold text-white shadow-lg shadow-[#0d6f62]/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#168b7b]/30 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{ isLoading ? 'در حال بررسی...' : 'ورود به سامانه' }}
         </button>
